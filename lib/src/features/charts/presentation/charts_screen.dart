@@ -15,14 +15,18 @@ class ChartsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final category = ref.watch(chartCategoryProvider);
-    final entries = ref.watch(chartEntriesProvider);
+    final entries = ref.watch(chartResultProvider);
     final isDark = ref.watch(themeControllerProvider) == ThemeMode.dark;
 
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
-          onRefresh: () => ref.refresh(chartEntriesProvider.future),
+          onRefresh: () async {
+            ref.invalidate(chartEntriesProvider);
+            ref.invalidate(chartResultProvider);
+            await ref.read(chartResultProvider.future);
+          },
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
@@ -75,8 +79,19 @@ class ChartsScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              if (entries.value?.cachedAt case final cachedAt?)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
+                    child: Text(
+                      'Offline: stale cached charts. Last fetched: '
+                      '${cachedAt.toLocal().toString().substring(0, 19)} (local time)',
+                    ),
+                  ),
+                ),
               entries.when(
-                data: (items) => items.isEmpty
+                data: (result) => result.entries.isEmpty
                     ? const SliverFillRemaining(
                         hasScrollBody: false,
                         child: EmptyChartState(),
@@ -97,9 +112,9 @@ class ChartsScreen extends ConsumerWidget {
                                     : 1;
                             if (columns == 1) {
                               return SliverList.separated(
-                                itemCount: items.length,
+                                itemCount: result.entries.length,
                                 itemBuilder: (context, index) => ChartCard(
-                                  entry: items[index],
+                                  entry: result.entries[index],
                                   rank: index + 1,
                                 ),
                                 separatorBuilder: (context, index) =>
@@ -107,7 +122,7 @@ class ChartsScreen extends ConsumerWidget {
                               );
                             }
                             return SliverGrid.builder(
-                              itemCount: items.length,
+                              itemCount: result.entries.length,
                               gridDelegate:
                                   SliverGridDelegateWithFixedCrossAxisCount(
                                 crossAxisCount: columns,
@@ -116,7 +131,7 @@ class ChartsScreen extends ConsumerWidget {
                                 mainAxisSpacing: AppSpacing.md,
                               ),
                               itemBuilder: (context, index) => ChartCard(
-                                entry: items[index],
+                                entry: result.entries[index],
                                 rank: index + 1,
                               ),
                             );

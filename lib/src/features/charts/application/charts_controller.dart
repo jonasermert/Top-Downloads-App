@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/legacy.dart';
 import 'package:top_downloads/src/features/charts/data/chart_cache.dart';
 import 'package:top_downloads/src/features/charts/data/charts_repository.dart';
 import 'package:top_downloads/src/features/charts/domain/chart_category.dart';
+import 'package:top_downloads/src/features/charts/domain/chart_country.dart';
 import 'package:top_downloads/src/features/charts/domain/chart_entry.dart';
 import 'package:top_downloads/src/features/settings/application/country_controller.dart';
 import 'package:top_downloads/src/features/settings/application/theme_controller.dart';
@@ -55,5 +56,18 @@ final chartResultProvider = FutureProvider.autoDispose<ChartResult>((ref) {
     category: category,
     limit: limit,
     fetch: () => future,
+  );
+}, retry: (retryCount, error) => null);
+
+final countryChartProvider = FutureProvider.autoDispose
+    .family<ChartResult, (ChartCountry, ChartCategory, int)>((ref, key) {
+  final (country, category, limit) = key;
+  final repository = ref.watch(chartsRepositoryProvider);
+  return ChartCache(ref.watch(sharedPreferencesProvider)).load(
+    country: country,
+    category: category,
+    limit: limit,
+    fetch: () => repository.fetchChart(
+        category: category, limit: limit, country: country),
   );
 }, retry: (retryCount, error) => null);

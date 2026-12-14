@@ -16,6 +16,7 @@ class ChartCard extends ConsumerWidget {
       this.change,
       this.limit,
       this.history = const [],
+      this.identityUnique = false,
       super.key});
 
   final ChartEntry entry;
@@ -23,11 +24,13 @@ class ChartCard extends ConsumerWidget {
   final RankChange? change;
   final int? limit;
   final List<ChartHistoryPoint> history;
+  final bool identityUnique;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
-    final itemType = ref.watch(chartCategoryProvider).itemType;
+    final category = ref.watch(chartCategoryProvider);
+    final itemType = category.itemType;
     final isFavorite = ref.watch(favoritesControllerProvider).any(
           (favorite) => favorite.matches(itemType, entry.id),
         );
@@ -43,7 +46,12 @@ class ChartCard extends ConsumerWidget {
       child: InkWell(
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => ChartDetailScreen(
-              entry: entry, rank: rank, limit: limit ?? 10, history: history),
+              entry: entry,
+              rank: rank,
+              limit: limit ?? 10,
+              history: history,
+              category: category,
+              identityUnique: identityUnique),
         )),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),

@@ -10,7 +10,8 @@ import 'package:top_downloads/src/features/settings/application/country_controll
 import 'package:top_downloads/src/features/settings/application/theme_controller.dart';
 
 void main() {
-  testWidgets('shows chart data and switches between categories', (tester) async {
+  testWidgets('shows chart data and switches between categories',
+      (tester) async {
     SharedPreferences.setMockInitialValues({});
     final preferences = await SharedPreferences.getInstance();
     const entries = [
@@ -48,7 +49,8 @@ void main() {
     expect(find.byIcon(Icons.music_note_rounded), findsWidgets);
   });
 
-  testWidgets('selecting a country updates the selection and persists it', (tester) async {
+  testWidgets('selecting a country updates the selection and persists it',
+      (tester) async {
     SharedPreferences.setMockInitialValues({});
     final preferences = await SharedPreferences.getInstance();
     final container = ProviderContainer(overrides: [
@@ -68,5 +70,55 @@ void main() {
     expect(container.read(countryControllerProvider), ChartCountry.de);
     expect(preferences.getString('chart_country'), 'de');
     expect(find.text('Germany'), findsOneWidget);
+  });
+  testWidgets('shows stale cache and clears the warning after recovery',
+      (tester) async {
+    tester.view.physicalSize = const Size(1200, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    var offline = false;
+    const entry = ChartEntry(
+      id: '1',
+      name: 'Cached app',
+      artistName: 'Artist',
+      artworkUrl: '',
+      url: '',
+      releaseDate: null,
+      genres: [],
+    );
+    final container = ProviderContainer(overrides: [
+      sharedPreferencesProvider.overrideWithValue(preferences),
+      chartEntriesProvider.overrideWith((ref) async {
+        if (offline) throw Exception('network failure');
+        return [entry];
+      }),
+    ]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: const TopDownloadsApp(),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Cached app'), findsOneWidget);
+    expect(find.textContaining('stale cached charts'), findsNothing);
+    offline = true;
+    container.invalidate(chartEntriesProvider);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(container.read(chartResultProvider).value?.cachedAt, isNotNull);
+    await tester.pumpAndSettle();
+    expect(find.text('Cached app'), findsOneWidget);
+    expect(find.textContaining('stale cached charts. Last fetched:'),
+        findsOneWidget);
+    offline = false;
+    container.invalidate(chartEntriesProvider);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+    expect(find.text('Cached app'), findsOneWidget);
+    expect(find.textContaining('stale cached charts'), findsNothing);
   });
 }

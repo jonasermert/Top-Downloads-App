@@ -1,0 +1,97 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:top_downloads/src/features/charts/data/chart_cache.dart';
+import 'package:top_downloads/src/features/charts/domain/chart_category.dart';
+import 'package:top_downloads/src/features/charts/domain/chart_country.dart';
+import 'package:top_downloads/src/features/charts/domain/chart_entry.dart';
+
+const entry = ChartEntry(
+  id: '1',
+  name: 'First',
+  artistName: 'Artist',
+  artworkUrl: 'image',
+  url: 'store',
+  releaseDate: null,
+  genres: ['Music'],
+);
+const updated = ChartEntry(
+  id: '2',
+  name: 'Updated',
+  artistName: 'Artist',
+  artworkUrl: '',
+  url: '',
+  releaseDate: null,
+  genres: [],
+);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late SharedPreferences preferences;
+  late ChartCache cache;
+  var now = DateTime.utc(2026, 1, 1);
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    preferences = await SharedPreferences.getInstance();
+    now = DateTime.utc(2026, 1, 1);
+    cache = ChartCache(preferences, clock: () => now);
+  });
+
+  Future<ChartResult> load({
+    ChartCountry country = ChartCountry.us,
+    ChartCategory category = ChartCategory.freeApps,
+    int limit = 10,
+    required Future<List<ChartEntry>> Function() fetch,
+  }) =>
+      cache.load(
+          country: country, category: category, limit: limit, fetch: fetch);
+
+  Future<List<ChartEntry>> fail() async => throw Exception('network failure');
+
+  test('falls back to persisted entries and their fetch time', () async {
+    final live = await load(fetch: () async => [entry]);
+    expect(live.cachedAt, isNull);
+    cache = ChartCache(preferences);
+    final offline = await load(fetch: fail);
+    expect(offline.cachedAt, DateTime.utc(2026, 1, 1));
+    expect(offline.entries.single.name, 'First');
+    expect(offline.entries.single.genres, ['Music']);
+  });
+
+  test('separates country, category and limit and preserves missing errors',
+      () async {
+    await load(fetch: () async => [entry]);
+    for (final future in [
+      load(country: ChartCountry.de, fetch: fail),
+      load(category: ChartCategory.songs, fetch: fail),
+      load(limit: 25, fetch: fail),
+    ]) {
+      await expectLater(future, throwsA(isA<Exception>()));
+    }
+    expect((await load(fetch: fail)).entries.single.id, '1');
+  });
+
+  test('successful refresh replaces data and timestamp', () async {
+    await load(fetch: () async => [entry]);
+    now = DateTime.utc(2026, 2, 1);
+    await load(fetch: () async => [updated]);
+    final offline = await load(fetch: fail);
+    expect(offline.entries.single.name, 'Updated');
+    expect(offline.cachedAt, now);
+  });
+
+  test('corrupt cache preserves the original fetch error', () async {
+    for (final value in [
+      'invalid json',
+      '{"cachedAt":"bad","entries":[]}',
+      '{"cachedAt":"2026-01-01T00:00:00Z","entries":[{}]}'
+    ]) {
+      await preferences.setString('chart_cache_v1_us_freeApps_10', value);
+      await expectLater(
+          load(fetch: fail),
+          throwsA(predicate(
+            (error) => error.toString().contains('network failure'),
+          )));
+    }
+  });
+}

@@ -11,6 +11,7 @@ a complete Flutter reimplementation of the original native Android
 - Persistent country selection for Germany, Austria, Switzerland, and the US
 - Locally saved favorites for apps and songs
 - Live data from Apple's Marketing Tools RSS JSON API
+- Offline fallback to the last successfully fetched chart, marked as stale with its local fetch time
 - Pull-to-refresh, loading, empty, and error states
 - Store links that open in the external browser or app
 - Responsive one-, two-, and three-column layouts
@@ -24,7 +25,7 @@ a complete Flutter reimplementation of the original native Android
 - Riverpod for application and asynchronous state
 - `http` for Apple chart requests
 - `cached_network_image` for artwork
-- `shared_preferences` for the theme setting
+- `shared_preferences` for settings, favorites, and the chart cache
 - `url_launcher` for store links
 
 ## Requirements
@@ -81,6 +82,11 @@ lib/
 Chart data and artwork are supplied by Apple. Availability and content can vary
 by country and over time. The app defaults to the United States charts; the
 selected country is saved locally.
+
+Successful chart responses are stored locally per country, category, and list
+length. If a later request fails, the matching saved chart is shown as stale
+with its last fetch time. Without a usable cached chart, the normal error is
+shown. Artwork may be unavailable offline if it was not cached separately.
 
 ## License
 

@@ -11,7 +11,9 @@ class CountryController extends Notifier<ChartCountry> {
   @override
   ChartCountry build() {
     final value = ref.read(sharedPreferencesProvider).getString(_key);
-    return ChartCountry.values.where((country) => country.name == value).firstOrNull ??
+    return ChartCountry.values
+            .where((country) => country.name == value)
+            .firstOrNull ??
         ChartCountry.us;
   }
 

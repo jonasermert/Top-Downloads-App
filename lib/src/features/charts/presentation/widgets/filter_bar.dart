@@ -48,8 +48,9 @@ class FilterBar extends ConsumerWidget {
                 ),
             ],
             selected: {category},
-            onSelectionChanged: (selection) =>
-                ref.read(chartCategoryProvider.notifier).state = selection.first,
+            onSelectionChanged: (selection) => ref
+                .read(chartCategoryProvider.notifier)
+                .state = selection.first,
           ),
         ),
         const SizedBox(height: AppSpacing.md),

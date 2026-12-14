@@ -7,6 +7,7 @@ import 'package:top_downloads/src/features/charts/presentation/widgets/chart_hea
 import 'package:top_downloads/src/features/charts/presentation/widgets/chart_states.dart';
 import 'package:top_downloads/src/features/charts/presentation/widgets/filter_bar.dart';
 import 'package:top_downloads/src/features/favorites/presentation/favorites_screen.dart';
+import 'package:top_downloads/src/features/settings/application/country_controller.dart';
 import 'package:top_downloads/src/features/settings/application/theme_controller.dart';
 
 class ChartsScreen extends ConsumerWidget {
@@ -17,6 +18,9 @@ class ChartsScreen extends ConsumerWidget {
     final category = ref.watch(chartCategoryProvider);
     final limit = ref.watch(chartLimitProvider);
     final entries = ref.watch(chartResultProvider);
+    final country = ref.watch(countryControllerProvider);
+    final search = ref.watch(chartSearchProvider);
+    final selectedGenre = ref.watch(chartGenreProvider);
     final isDark = ref.watch(themeControllerProvider) == ThemeMode.dark;
 
     return Scaffold(
@@ -102,60 +106,135 @@ class ChartsScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+              if (entries.hasValue && entries.value!.entries.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
+                    child: Builder(builder: (context) {
+                      final genres = entries.value!.entries
+                          .expand((entry) => entry.genres)
+                          .where((genre) => genre.trim().isNotEmpty)
+                          .toSet()
+                          .toList()
+                        ..sort();
+                      final genre =
+                          genres.contains(selectedGenre) ? selectedGenre : null;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                              'Search and filter only the loaded Top $limit chart.'),
+                          const SizedBox(height: AppSpacing.md),
+                          TextFormField(
+                            key: ValueKey((country, category, limit)),
+                            initialValue: search,
+                            decoration: const InputDecoration(
+                              labelText: 'Search title or artist/developer',
+                              prefixIcon: Icon(Icons.search),
+                            ),
+                            onChanged: (value) => ref
+                                .read(chartSearchProvider.notifier)
+                                .state = value,
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          DropdownButtonFormField<String>(
+                            key: ValueKey((country, category, limit, genre)),
+                            initialValue: genre,
+                            decoration:
+                                const InputDecoration(labelText: 'Genre'),
+                            items: [
+                              const DropdownMenuItem<String>(
+                                  value: null, child: Text('All genres')),
+                              for (final item in genres)
+                                DropdownMenuItem(
+                                    value: item, child: Text(item)),
+                            ],
+                            onChanged: (value) => ref
+                                .read(chartGenreProvider.notifier)
+                                .state = value,
+                          ),
+                        ],
+                      );
+                    }),
+                  ),
+                ),
               entries.when(
-                data: (result) => result.entries.isEmpty
-                    ? const SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: EmptyChartState(),
-                      )
-                    : SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.lg,
-                          0,
-                          AppSpacing.lg,
-                          AppSpacing.xxl,
-                        ),
-                        sliver: SliverLayoutBuilder(
-                          builder: (context, constraints) {
-                            final changes =
-                                result.comparison?.changesFor(result.entries);
-                            final columns = constraints.crossAxisExtent >= 900
-                                ? 3
-                                : constraints.crossAxisExtent >= 600
-                                    ? 2
-                                    : 1;
-                            if (columns == 1) {
-                              return SliverList.separated(
-                                itemCount: result.entries.length,
-                                itemBuilder: (context, index) => ChartCard(
-                                  entry: result.entries[index],
-                                  rank: index + 1,
-                                  change: changes?[index],
-                                  limit: limit,
-                                ),
-                                separatorBuilder: (context, index) =>
-                                    const SizedBox(height: AppSpacing.md),
-                              );
-                            }
-                            return SliverGrid.builder(
-                              itemCount: result.entries.length,
-                              gridDelegate:
-                                  SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: columns,
-                                mainAxisExtent: 152,
-                                crossAxisSpacing: AppSpacing.md,
-                                mainAxisSpacing: AppSpacing.md,
+                data: (result) {
+                  final genres = result.entries.expand((entry) => entry.genres);
+                  final genre =
+                      genres.contains(selectedGenre) ? selectedGenre : null;
+                  final query = search.trim().toLowerCase();
+                  final matches = result.entries.indexed.where((item) {
+                    final entry = item.$2;
+                    return (query.isEmpty ||
+                            entry.name.toLowerCase().contains(query) ||
+                            entry.artistName.toLowerCase().contains(query)) &&
+                        (genre == null || entry.genres.contains(genre));
+                  }).toList();
+                  return result.entries.isEmpty
+                      ? const SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: EmptyChartState(),
+                        )
+                      : matches.isEmpty
+                          ? const SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: Center(
+                                  child: Text(
+                                      'No matches. Try another search or genre.')),
+                            )
+                          : SliverPadding(
+                              padding: const EdgeInsets.fromLTRB(
+                                AppSpacing.lg,
+                                0,
+                                AppSpacing.lg,
+                                AppSpacing.xxl,
                               ),
-                              itemBuilder: (context, index) => ChartCard(
-                                entry: result.entries[index],
-                                rank: index + 1,
-                                change: changes?[index],
-                                limit: limit,
+                              sliver: SliverLayoutBuilder(
+                                builder: (context, constraints) {
+                                  final changes = result.comparison
+                                      ?.changesFor(result.entries);
+                                  final columns =
+                                      constraints.crossAxisExtent >= 900
+                                          ? 3
+                                          : constraints.crossAxisExtent >= 600
+                                              ? 2
+                                              : 1;
+                                  if (columns == 1) {
+                                    return SliverList.separated(
+                                      itemCount: matches.length,
+                                      itemBuilder: (context, index) =>
+                                          ChartCard(
+                                        entry: matches[index].$2,
+                                        rank: matches[index].$1 + 1,
+                                        change: changes?[matches[index].$1],
+                                        limit: limit,
+                                      ),
+                                      separatorBuilder: (context, index) =>
+                                          const SizedBox(height: AppSpacing.md),
+                                    );
+                                  }
+                                  return SliverGrid.builder(
+                                    itemCount: matches.length,
+                                    gridDelegate:
+                                        SliverGridDelegateWithFixedCrossAxisCount(
+                                      crossAxisCount: columns,
+                                      mainAxisExtent: 152,
+                                      crossAxisSpacing: AppSpacing.md,
+                                      mainAxisSpacing: AppSpacing.md,
+                                    ),
+                                    itemBuilder: (context, index) => ChartCard(
+                                      entry: matches[index].$2,
+                                      rank: matches[index].$1 + 1,
+                                      change: changes?[matches[index].$1],
+                                      limit: limit,
+                                    ),
+                                  );
+                                },
                               ),
                             );
-                          },
-                        ),
-                      ),
+                },
                 loading: () => const ChartLoadingState(),
                 error: (error, stackTrace) => SliverFillRemaining(
                   hasScrollBody: false,

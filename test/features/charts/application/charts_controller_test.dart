@@ -24,7 +24,9 @@ void main() {
     ]);
     final subscription = container.listen(chartEntriesProvider, (_, __) {});
     await container.read(chartEntriesProvider.future);
-    await container.read(countryControllerProvider.notifier).select(ChartCountry.ch);
+    await container
+        .read(countryControllerProvider.notifier)
+        .select(ChartCountry.ch);
     await container.read(chartEntriesProvider.future);
     expect(paths, [
       '/api/v2/us/apps/top-free/10/apps.json',

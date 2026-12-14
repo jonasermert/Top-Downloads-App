@@ -7,14 +7,17 @@ import 'package:top_downloads/src/features/settings/application/theme_controller
 
 void main() {
   group('CountryController', () {
-    test('should persist the selection and restore it in a new container', () async {
+    test('should persist the selection and restore it in a new container',
+        () async {
       SharedPreferences.setMockInitialValues({});
       final preferences = await SharedPreferences.getInstance();
       final container = ProviderContainer(overrides: [
         sharedPreferencesProvider.overrideWithValue(preferences),
       ]);
       expect(container.read(countryControllerProvider), ChartCountry.us);
-      await container.read(countryControllerProvider.notifier).select(ChartCountry.de);
+      await container
+          .read(countryControllerProvider.notifier)
+          .select(ChartCountry.de);
       expect(container.read(countryControllerProvider), ChartCountry.de);
       container.dispose();
 

@@ -37,7 +37,8 @@ void main() {
     );
 
     expect(
-      repository.fetchChart(category: ChartCategory.songs, limit: 25, country: ChartCountry.ch),
+      repository.fetchChart(
+          category: ChartCategory.songs, limit: 25, country: ChartCountry.ch),
       throwsA(
         isA<ChartsException>().having(
           (error) => error.message,
@@ -52,7 +53,8 @@ void main() {
     for (final country in ChartCountry.values) {
       final repository = ChartsRepository(
         client: MockClient((request) async {
-          expect(request.url.path, '/api/v2/${country.name}/music/most-played/25/songs.json');
+          expect(request.url.path,
+              '/api/v2/${country.name}/music/most-played/25/songs.json');
           return http.Response('{"feed":{"results":[]}}', 200);
         }),
       );
@@ -65,17 +67,20 @@ void main() {
     }
   });
 
-  test('fetchChart explains unavailable country and category combinations', () async {
+  test('fetchChart explains unavailable country and category combinations',
+      () async {
     for (final status in [400, 404]) {
       final repository = ChartsRepository(
         client: MockClient((request) async => http.Response('', status)),
       );
       await expectLater(
-        repository.fetchChart(category: ChartCategory.songs, limit: 10, country: ChartCountry.at),
+        repository.fetchChart(
+            category: ChartCategory.songs, limit: 10, country: ChartCountry.at),
         throwsA(isA<ChartsException>().having(
           (error) => error.message,
           'message',
-          allOf(contains('Songs'), contains('Austria'), contains('another country')),
+          allOf(contains('Songs'), contains('Austria'),
+              contains('another country')),
         )),
       );
       repository.close();

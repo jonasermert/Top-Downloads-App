@@ -32,7 +32,8 @@ class ChartsRepository {
     );
 
     try {
-      final response = await _client.get(uri).timeout(const Duration(seconds: 15));
+      final response =
+          await _client.get(uri).timeout(const Duration(seconds: 15));
       if (response.statusCode == 404 || response.statusCode == 400) {
         throw ChartsException(
           '${category.label} charts are not available for ${country.label}. '
@@ -47,7 +48,8 @@ class ChartsRepository {
       final feed = json['feed'] as Map<String, dynamic>?;
       final results = feed?['results'] as List<dynamic>?;
       if (results == null) {
-        throw const ChartsException('The chart response has an unknown format.');
+        throw const ChartsException(
+            'The chart response has an unknown format.');
       }
 
       return results

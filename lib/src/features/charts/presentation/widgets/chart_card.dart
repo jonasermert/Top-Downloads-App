@@ -3,20 +3,34 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:top_downloads/src/core/theme/theme_tokens.dart';
 import 'package:top_downloads/src/features/charts/application/charts_controller.dart';
+import 'package:top_downloads/src/features/charts/data/chart_cache.dart';
+import 'package:top_downloads/src/features/charts/domain/chart_comparison.dart';
 import 'package:top_downloads/src/features/charts/domain/chart_entry.dart';
+import 'package:top_downloads/src/features/charts/presentation/chart_detail_screen.dart';
 import 'package:top_downloads/src/features/favorites/application/favorites_controller.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class ChartCard extends ConsumerWidget {
-  const ChartCard({required this.entry, required this.rank, super.key});
+  const ChartCard(
+      {required this.entry,
+      required this.rank,
+      this.change,
+      this.limit,
+      this.history = const [],
+      this.identityUnique = false,
+      super.key});
 
   final ChartEntry entry;
   final int rank;
+  final RankChange? change;
+  final int? limit;
+  final List<ChartHistoryPoint> history;
+  final bool identityUnique;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
-    final itemType = ref.watch(chartCategoryProvider).itemType;
+    final category = ref.watch(chartCategoryProvider);
+    final itemType = category.itemType;
     final isFavorite = ref.watch(favoritesControllerProvider).any(
           (favorite) => favorite.matches(itemType, entry.id),
         );
@@ -30,7 +44,15 @@ class ChartCard extends ConsumerWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: entry.url.isEmpty ? null : () => _openEntry(context),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => ChartDetailScreen(
+              entry: entry,
+              rank: rank,
+              limit: limit ?? 10,
+              history: history,
+              category: category,
+              identityUnique: identityUnique),
+        )),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Row(
@@ -87,6 +109,26 @@ class ChartCard extends ConsumerWidget {
                             color: scheme.onSurfaceVariant,
                           ),
                     ),
+                    if (change case final change?) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        switch (change.kind) {
+                          RankChangeKind.up => '↑ ${change.positions}',
+                          RankChangeKind.down => '↓ ${change.positions}',
+                          RankChangeKind.unchanged => 'Unchanged',
+                          RankChangeKind.newEntry => 'New in Top $limit',
+                        },
+                        style: Theme.of(context).textTheme.labelMedium,
+                        semanticsLabel: switch (change.kind) {
+                          RankChangeKind.up =>
+                            'Up ${change.positions} positions',
+                          RankChangeKind.down =>
+                            'Down ${change.positions} positions',
+                          RankChangeKind.unchanged => 'Rank unchanged',
+                          RankChangeKind.newEntry => 'New in Top $limit',
+                        },
+                      ),
+                    ],
                     if (entry.genres.isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.sm),
                       Text(
@@ -134,18 +176,6 @@ class ChartCard extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  Future<void> _openEntry(BuildContext context) async {
-    final opened = await launchUrl(
-      Uri.parse(entry.url),
-      mode: LaunchMode.externalApplication,
-    );
-    if (!opened && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('The store link could not be opened.')),
-      );
-    }
   }
 }
 

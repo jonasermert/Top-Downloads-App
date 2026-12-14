@@ -4,6 +4,8 @@ A modern Android-only Flutter app that presents Apple's live top charts. It is
 a complete Flutter reimplementation of the original native Android
 `Top10Downloader` learning project.
 
+See [CHANGELOG.md](CHANGELOG.md) for release notes.
+
 ## Features
 
 - Top free apps, paid apps, and songs

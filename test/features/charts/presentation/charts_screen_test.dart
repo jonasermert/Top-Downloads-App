@@ -121,4 +121,56 @@ void main() {
     expect(find.text('Cached app'), findsOneWidget);
     expect(find.textContaining('stale cached charts'), findsNothing);
   });
+
+  testWidgets('refresh shows rank changes and retains them offline',
+      (tester) async {
+    tester.view.physicalSize = const Size(1200, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    const first = ChartEntry(
+        id: '1',
+        name: 'First',
+        artistName: 'Artist',
+        artworkUrl: '',
+        url: '',
+        releaseDate: null,
+        genres: []);
+    const second = ChartEntry(
+        id: '2',
+        name: 'Second',
+        artistName: 'Artist',
+        artworkUrl: '',
+        url: '',
+        releaseDate: null,
+        genres: []);
+    var entries = [first, second];
+    var offline = false;
+    final container = ProviderContainer(overrides: [
+      sharedPreferencesProvider.overrideWithValue(preferences),
+      chartEntriesProvider.overrideWith((ref) async {
+        if (offline) throw Exception('offline');
+        return entries;
+      }),
+    ]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(
+        container: container, child: const TopDownloadsApp()));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Rank comparison:'), findsNothing);
+    entries = [second, first];
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 500));
+    await tester.pumpAndSettle();
+    expect(find.text('↑ 1'), findsOneWidget);
+    expect(find.text('↓ 1'), findsOneWidget);
+    expect(find.textContaining('Rank comparison:'), findsOneWidget);
+    offline = true;
+    container.invalidate(chartEntriesProvider);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('stale cached charts'), findsOneWidget);
+    expect(find.text('↑ 1'), findsOneWidget);
+    expect(find.text('↓ 1'), findsOneWidget);
+  });
 }

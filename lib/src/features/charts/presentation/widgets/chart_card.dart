@@ -3,15 +3,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:top_downloads/src/core/theme/theme_tokens.dart';
 import 'package:top_downloads/src/features/charts/application/charts_controller.dart';
+import 'package:top_downloads/src/features/charts/domain/chart_comparison.dart';
 import 'package:top_downloads/src/features/charts/domain/chart_entry.dart';
 import 'package:top_downloads/src/features/favorites/application/favorites_controller.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ChartCard extends ConsumerWidget {
-  const ChartCard({required this.entry, required this.rank, super.key});
+  const ChartCard(
+      {required this.entry,
+      required this.rank,
+      this.change,
+      this.limit,
+      super.key});
 
   final ChartEntry entry;
   final int rank;
+  final RankChange? change;
+  final int? limit;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -87,6 +95,26 @@ class ChartCard extends ConsumerWidget {
                             color: scheme.onSurfaceVariant,
                           ),
                     ),
+                    if (change case final change?) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        switch (change.kind) {
+                          RankChangeKind.up => '↑ ${change.positions}',
+                          RankChangeKind.down => '↓ ${change.positions}',
+                          RankChangeKind.unchanged => 'Unchanged',
+                          RankChangeKind.newEntry => 'New in Top $limit',
+                        },
+                        style: Theme.of(context).textTheme.labelMedium,
+                        semanticsLabel: switch (change.kind) {
+                          RankChangeKind.up =>
+                            'Up ${change.positions} positions',
+                          RankChangeKind.down =>
+                            'Down ${change.positions} positions',
+                          RankChangeKind.unchanged => 'Rank unchanged',
+                          RankChangeKind.newEntry => 'New in Top $limit',
+                        },
+                      ),
+                    ],
                     if (entry.genres.isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.sm),
                       Text(

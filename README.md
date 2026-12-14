@@ -15,6 +15,7 @@ a complete Flutter reimplementation of the original native Android
 - Rank changes compared with the previous successful fetch of the same chart
 - Pull-to-refresh, loading, empty, and error states
 - Store links that open in the external browser or app
+- Chart details with artwork, full title, artist or developer, genres, release date, and chart rank; unavailable data is marked and the Apple Store link is clearly labeled
 - Responsive one-, two-, and three-column layouts
 - Persistent light/dark mode using the Jonas theme
 - Material 3 cards, ranking badges, and a gradient chart header

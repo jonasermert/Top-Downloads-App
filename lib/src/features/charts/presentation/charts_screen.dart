@@ -6,6 +6,7 @@ import 'package:top_downloads/src/features/charts/presentation/widgets/chart_car
 import 'package:top_downloads/src/features/charts/presentation/widgets/chart_header.dart';
 import 'package:top_downloads/src/features/charts/presentation/widgets/chart_states.dart';
 import 'package:top_downloads/src/features/charts/presentation/widgets/filter_bar.dart';
+import 'package:top_downloads/src/features/favorites/presentation/favorites_screen.dart';
 import 'package:top_downloads/src/features/settings/application/theme_controller.dart';
 
 class ChartsScreen extends ConsumerWidget {
@@ -29,6 +30,14 @@ class ChartsScreen extends ConsumerWidget {
                 floating: true,
                 title: const Text('Top Downloads'),
                 actions: [
+                  IconButton(
+                    tooltip: 'Favorites',
+                    icon: const Icon(Icons.favorite_outline),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                          builder: (_) => const FavoritesScreen()),
+                    ),
+                  ),
                   IconButton.filledTonal(
                     tooltip: isDark ? 'Use light theme' : 'Use dark theme',
                     onPressed: () =>
@@ -38,7 +47,9 @@ class ChartsScreen extends ConsumerWidget {
                       transitionBuilder: (child, animation) =>
                           RotationTransition(turns: animation, child: child),
                       child: Icon(
-                        isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                        isDark
+                            ? Icons.light_mode_rounded
+                            : Icons.dark_mode_rounded,
                         key: ValueKey(isDark),
                       ),
                     ),

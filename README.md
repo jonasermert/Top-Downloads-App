@@ -13,6 +13,7 @@ a complete Flutter reimplementation of the original native Android
 - Live data from Apple's Marketing Tools RSS JSON API
 - Offline fallback to the last successfully fetched chart, marked as stale with its local fetch time
 - Rank changes compared with the previous successful fetch of the same chart
+- Search titles and artists or developers and filter by genres in the loaded Top 10 or Top 25, including cached offline charts; filters reset when switching charts
 - Pull-to-refresh, loading, empty, and error states
 - Store links that open in the external browser or app
 - Chart details with artwork, full title, artist or developer, genres, release date, and chart rank; unavailable data is marked and the Apple Store link is clearly labeled

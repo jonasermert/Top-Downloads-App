@@ -19,6 +19,20 @@ final chartCategoryProvider = StateProvider<ChartCategory>(
 
 final chartLimitProvider = StateProvider<int>((ref) => 10);
 
+final chartSearchProvider = StateProvider.autoDispose<String>((ref) {
+  ref.watch(chartCategoryProvider);
+  ref.watch(chartLimitProvider);
+  ref.watch(countryControllerProvider);
+  return '';
+});
+
+final chartGenreProvider = StateProvider.autoDispose<String?>((ref) {
+  ref.watch(chartCategoryProvider);
+  ref.watch(chartLimitProvider);
+  ref.watch(countryControllerProvider);
+  return null;
+});
+
 final chartEntriesProvider =
     FutureProvider.autoDispose<List<ChartEntry>>((ref) {
   final category = ref.watch(chartCategoryProvider);

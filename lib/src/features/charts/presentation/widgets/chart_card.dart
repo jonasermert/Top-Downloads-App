@@ -1,18 +1,25 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:top_downloads/src/core/theme/theme_tokens.dart';
+import 'package:top_downloads/src/features/charts/application/charts_controller.dart';
 import 'package:top_downloads/src/features/charts/domain/chart_entry.dart';
+import 'package:top_downloads/src/features/favorites/application/favorites_controller.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-class ChartCard extends StatelessWidget {
+class ChartCard extends ConsumerWidget {
   const ChartCard({required this.entry, required this.rank, super.key});
 
   final ChartEntry entry;
   final int rank;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
+    final itemType = ref.watch(chartCategoryProvider).itemType;
+    final isFavorite = ref.watch(favoritesControllerProvider).any(
+          (favorite) => favorite.matches(itemType, entry.id),
+        );
     final medalColor = switch (rank) {
       1 => const Color(0xFFFFC857),
       2 => const Color(0xFFB9C2CC),
@@ -52,14 +59,11 @@ class ChartCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
-              Hero(
-                tag: entry.id,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                  child: _Artwork(
-                    imageUrl: entry.artworkUrl,
-                    backgroundColor: scheme.surfaceContainerHighest,
-                  ),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                child: _Artwork(
+                  imageUrl: entry.artworkUrl,
+                  backgroundColor: scheme.surfaceContainerHighest,
                 ),
               ),
               const SizedBox(width: AppSpacing.lg),
@@ -89,17 +93,42 @@ class ChartCard extends StatelessWidget {
                         entry.genres.first,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                              color: scheme.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
+                        style:
+                            Theme.of(context).textTheme.labelMedium?.copyWith(
+                                  color: scheme.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
                       ),
                     ],
                   ],
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
-              Icon(Icons.arrow_outward_rounded, color: scheme.primary),
+              IconButton(
+                tooltip: entry.id.trim().isEmpty
+                    ? 'Favorite unavailable without Apple ID'
+                    : isFavorite
+                        ? 'Remove from favorites'
+                        : 'Add to favorites',
+                icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_border),
+                color: scheme.primary,
+                onPressed: entry.id.trim().isEmpty
+                    ? null
+                    : () async {
+                        try {
+                          await ref
+                              .read(favoritesControllerProvider.notifier)
+                              .toggle(itemType, entry);
+                        } catch (_) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context)
+                                .showSnackBar(const SnackBar(
+                              content: Text('Favorites could not be saved.'),
+                            ));
+                          }
+                        }
+                      },
+              ),
             ],
           ),
         ),

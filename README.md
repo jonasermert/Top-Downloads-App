@@ -9,6 +9,7 @@ a complete Flutter reimplementation of the original native Android
 - Top free apps, paid apps, and songs
 - Switchable Top 10 and Top 25 charts
 - Persistent country selection for Germany, Austria, Switzerland, and the US
+- Locally saved favorites for apps and songs
 - Live data from Apple's Marketing Tools RSS JSON API
 - Pull-to-refresh, loading, empty, and error states
 - Store links that open in the external browser or app

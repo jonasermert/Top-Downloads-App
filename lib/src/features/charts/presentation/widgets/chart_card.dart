@@ -5,8 +5,8 @@ import 'package:top_downloads/src/core/theme/theme_tokens.dart';
 import 'package:top_downloads/src/features/charts/application/charts_controller.dart';
 import 'package:top_downloads/src/features/charts/domain/chart_comparison.dart';
 import 'package:top_downloads/src/features/charts/domain/chart_entry.dart';
+import 'package:top_downloads/src/features/charts/presentation/chart_detail_screen.dart';
 import 'package:top_downloads/src/features/favorites/application/favorites_controller.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class ChartCard extends ConsumerWidget {
   const ChartCard(
@@ -38,7 +38,9 @@ class ChartCard extends ConsumerWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: entry.url.isEmpty ? null : () => _openEntry(context),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => ChartDetailScreen(entry: entry, rank: rank),
+        )),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Row(
@@ -162,18 +164,6 @@ class ChartCard extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  Future<void> _openEntry(BuildContext context) async {
-    final opened = await launchUrl(
-      Uri.parse(entry.url),
-      mode: LaunchMode.externalApplication,
-    );
-    if (!opened && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('The store link could not be opened.')),
-      );
-    }
   }
 }
 

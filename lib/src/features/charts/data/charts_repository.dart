@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:top_downloads/src/features/charts/domain/chart_category.dart';
+import 'package:top_downloads/src/features/charts/domain/chart_country.dart';
 import 'package:top_downloads/src/features/charts/domain/chart_entry.dart';
 
 class ChartsException implements Exception {
@@ -23,14 +24,21 @@ class ChartsRepository {
   Future<List<ChartEntry>> fetchChart({
     required ChartCategory category,
     required int limit,
+    required ChartCountry country,
   }) async {
     final uri = Uri.https(
       'rss.marketingtools.apple.com',
-      '/api/v2/us/${category.path}/$limit/${category.itemType}.json',
+      '/api/v2/${country.name}/${category.path}/$limit/${category.itemType}.json',
     );
 
     try {
       final response = await _client.get(uri).timeout(const Duration(seconds: 15));
+      if (response.statusCode == 404 || response.statusCode == 400) {
+        throw ChartsException(
+          '${category.label} charts are not available for ${country.label}. '
+          'Try another country or category.',
+        );
+      }
       if (response.statusCode != 200) {
         throw ChartsException('Apple returned status ${response.statusCode}.');
       }

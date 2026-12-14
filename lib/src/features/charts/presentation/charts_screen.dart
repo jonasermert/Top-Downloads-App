@@ -66,7 +66,10 @@ class ChartsScreen extends ConsumerWidget {
               ),
               entries.when(
                 data: (items) => items.isEmpty
-                    ? const SliverFillRemaining(child: EmptyChartState())
+                    ? const SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: EmptyChartState(),
+                      )
                     : SliverPadding(
                         padding: const EdgeInsets.fromLTRB(
                           AppSpacing.lg,
@@ -111,6 +114,7 @@ class ChartsScreen extends ConsumerWidget {
                       ),
                 loading: () => const ChartLoadingState(),
                 error: (error, stackTrace) => SliverFillRemaining(
+                  hasScrollBody: false,
                   child: ChartErrorState(
                     message: error.toString(),
                     onRetry: () => ref.invalidate(chartEntriesProvider),

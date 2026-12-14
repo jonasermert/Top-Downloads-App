@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:top_downloads/src/features/charts/data/charts_repository.dart';
 import 'package:top_downloads/src/features/charts/domain/chart_category.dart';
+import 'package:top_downloads/src/features/charts/domain/chart_country.dart';
 
 void main() {
   test('fetchChart parses feed results and builds the expected URL', () async {
@@ -23,6 +24,7 @@ void main() {
     final entries = await repository.fetchChart(
       category: ChartCategory.freeApps,
       limit: 10,
+      country: ChartCountry.us,
     );
 
     expect(entries, hasLength(1));
@@ -35,7 +37,7 @@ void main() {
     );
 
     expect(
-      repository.fetchChart(category: ChartCategory.songs, limit: 25),
+      repository.fetchChart(category: ChartCategory.songs, limit: 25, country: ChartCountry.ch),
       throwsA(
         isA<ChartsException>().having(
           (error) => error.message,
@@ -44,5 +46,39 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('fetchChart uses each selected country in the request', () async {
+    for (final country in ChartCountry.values) {
+      final repository = ChartsRepository(
+        client: MockClient((request) async {
+          expect(request.url.path, '/api/v2/${country.name}/music/most-played/25/songs.json');
+          return http.Response('{"feed":{"results":[]}}', 200);
+        }),
+      );
+      await repository.fetchChart(
+        category: ChartCategory.songs,
+        limit: 25,
+        country: country,
+      );
+      repository.close();
+    }
+  });
+
+  test('fetchChart explains unavailable country and category combinations', () async {
+    for (final status in [400, 404]) {
+      final repository = ChartsRepository(
+        client: MockClient((request) async => http.Response('', status)),
+      );
+      await expectLater(
+        repository.fetchChart(category: ChartCategory.songs, limit: 10, country: ChartCountry.at),
+        throwsA(isA<ChartsException>().having(
+          (error) => error.message,
+          'message',
+          allOf(contains('Songs'), contains('Austria'), contains('another country')),
+        )),
+      );
+      repository.close();
+    }
   });
 }

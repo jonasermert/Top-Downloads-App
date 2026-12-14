@@ -8,6 +8,7 @@ a complete Flutter reimplementation of the original native Android
 
 - Top free apps, paid apps, and songs
 - Switchable Top 10 and Top 25 charts
+- Persistent country selection for Germany, Austria, Switzerland, and the US
 - Live data from Apple's Marketing Tools RSS JSON API
 - Pull-to-refresh, loading, empty, and error states
 - Store links that open in the external browser or app
@@ -77,8 +78,8 @@ lib/
 ## Data source
 
 Chart data and artwork are supplied by Apple. Availability and content can vary
-by country and over time. The app currently uses the United States charts to
-preserve the behavior of the source project.
+by country and over time. The app defaults to the United States charts; the
+selected country is saved locally.
 
 ## License
 

@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:top_downloads/src/app.dart';
 import 'package:top_downloads/src/features/charts/application/charts_controller.dart';
+import 'package:top_downloads/src/features/charts/domain/chart_country.dart';
 import 'package:top_downloads/src/features/charts/domain/chart_entry.dart';
+import 'package:top_downloads/src/features/settings/application/country_controller.dart';
 import 'package:top_downloads/src/features/settings/application/theme_controller.dart';
 
 void main() {
@@ -44,5 +46,27 @@ void main() {
 
     expect(find.text('Songs'), findsWidgets);
     expect(find.byIcon(Icons.music_note_rounded), findsWidgets);
+  });
+
+  testWidgets('selecting a country updates the selection and persists it', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final container = ProviderContainer(overrides: [
+      sharedPreferencesProvider.overrideWithValue(preferences),
+      chartEntriesProvider.overrideWith((ref) async => []),
+    ]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: const TopDownloadsApp(),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<ChartCountry>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Germany').last);
+    await tester.pumpAndSettle();
+    expect(container.read(countryControllerProvider), ChartCountry.de);
+    expect(preferences.getString('chart_country'), 'de');
+    expect(find.text('Germany'), findsOneWidget);
   });
 }

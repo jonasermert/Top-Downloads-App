@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:top_downloads/src/core/theme/theme_tokens.dart';
 import 'package:top_downloads/src/features/charts/application/charts_controller.dart';
+import 'package:top_downloads/src/features/charts/data/chart_cache.dart';
 import 'package:top_downloads/src/features/charts/domain/chart_comparison.dart';
 import 'package:top_downloads/src/features/charts/domain/chart_entry.dart';
 import 'package:top_downloads/src/features/charts/presentation/chart_detail_screen.dart';
@@ -14,12 +15,14 @@ class ChartCard extends ConsumerWidget {
       required this.rank,
       this.change,
       this.limit,
+      this.history = const [],
       super.key});
 
   final ChartEntry entry;
   final int rank;
   final RankChange? change;
   final int? limit;
+  final List<ChartHistoryPoint> history;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,7 +42,8 @@ class ChartCard extends ConsumerWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => ChartDetailScreen(entry: entry, rank: rank),
+          builder: (_) => ChartDetailScreen(
+              entry: entry, rank: rank, limit: limit ?? 10, history: history),
         )),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),

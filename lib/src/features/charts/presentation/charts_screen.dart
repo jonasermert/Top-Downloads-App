@@ -210,6 +210,8 @@ class ChartsScreen extends ConsumerWidget {
                                         rank: matches[index].$1 + 1,
                                         change: changes?[matches[index].$1],
                                         limit: limit,
+                                        history: result
+                                            .historyFor(matches[index].$2),
                                       ),
                                       separatorBuilder: (context, index) =>
                                           const SizedBox(height: AppSpacing.md),
@@ -229,6 +231,8 @@ class ChartsScreen extends ConsumerWidget {
                                       rank: matches[index].$1 + 1,
                                       change: changes?[matches[index].$1],
                                       limit: limit,
+                                      history:
+                                          result.historyFor(matches[index].$2),
                                     ),
                                   );
                                 },

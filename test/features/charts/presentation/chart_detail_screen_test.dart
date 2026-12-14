@@ -47,6 +47,9 @@ void main() {
     expect(tester.widget<Text>(find.text(entry.name)).maxLines, isNull);
     expect(find.text('Example developer'), findsOneWidget);
     expect(find.text('Current rank: 1'), findsOneWidget);
+    expect(find.byKey(const ValueKey('rank-history-graph')), findsOneWidget);
+    expect(find.text('Local successful fetches · Top 10 · gaps mean unknown'),
+        findsOneWidget);
     expect(find.text('Genres: Utilities, Productivity'), findsOneWidget);
     expect(find.text('Release date: 2024-02-03'), findsOneWidget);
     expect(find.text('Open in Apple Store'), findsOneWidget);
@@ -74,6 +77,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Unknown title'), findsOneWidget);
     expect(find.text('Unknown artist'), findsOneWidget);
+    expect(
+        find.text('No rank history available for this entry.'), findsOneWidget);
     expect(find.text('Genres: Not available'), findsOneWidget);
     expect(find.text('Release date: Not available'), findsOneWidget);
     expect(find.byIcon(Icons.image_not_supported_outlined), findsOneWidget);

@@ -7,11 +7,30 @@ import 'package:top_downloads/src/features/charts/domain/chart_country.dart';
 import 'package:top_downloads/src/features/charts/domain/chart_entry.dart';
 
 class ChartResult {
-  const ChartResult(this.entries, {this.cachedAt, this.comparison});
+  const ChartResult(this.entries,
+      {this.cachedAt, this.comparison, this.history = const []});
 
   final List<ChartEntry> entries;
   final DateTime? cachedAt;
   final ChartComparison? comparison;
+  final List<ChartHistoryPoint> history;
+
+  List<ChartHistoryPoint> historyFor(ChartEntry entry) {
+    final id = entry.id.trim();
+    if (id.isEmpty || entries.where((e) => e.id.trim() == id).length != 1) {
+      return const [];
+    }
+    return history
+        .map((point) => ChartHistoryPoint(
+            point.fetchedAt, {if (point.ranks[id] case final rank?) id: rank}))
+        .toList();
+  }
+}
+
+class ChartHistoryPoint {
+  const ChartHistoryPoint(this.fetchedAt, this.ranks);
+  final DateTime fetchedAt;
+  final Map<String, int> ranks;
 }
 
 class _Snapshot {
@@ -71,6 +90,7 @@ class ChartCache {
 
   final SharedPreferences _preferences;
   final DateTime Function() _clock;
+  static const historyLimit = 30;
 
   String _key(ChartCountry country, ChartCategory category, int limit) =>
       'chart_cache_v1_${country.name}_${category.name}_$limit';
@@ -110,28 +130,60 @@ class ChartCache {
                 fetchedAt: current.fetchedAt,
               );
 
+    List<_Snapshot> history(Map<String, dynamic>? data) {
+      final values = data?['history'];
+      if (values is! List) return [];
+      return values.map(snapshot).whereType<_Snapshot>().toList();
+    }
+
+    List<ChartHistoryPoint> points(List<_Snapshot> snapshots) =>
+        snapshots.map((s) {
+          final counts = <String, int>{};
+          for (final entry in s.entries.take(limit)) {
+            final id = entry.id.trim();
+            if (id.isNotEmpty) counts[id] = (counts[id] ?? 0) + 1;
+          }
+          final ranks = <String, int>{};
+          for (var i = 0; i < s.entries.length && i < limit; i++) {
+            final id = s.entries[i].id.trim();
+            if (id.isNotEmpty && counts[id] == 1) ranks[id] = i + 1;
+          }
+          return ChartHistoryPoint(s.fetchedAt, ranks);
+        }).toList();
+
     try {
       final entries = await fetch();
       final current = _Snapshot(entries, _clock().toUtc());
-      final previous = snapshot(read());
+      final data = read();
+      final previous = snapshot(data);
+      final snapshots = history(data);
+      if (snapshots.isEmpty && previous != null) snapshots.add(previous);
+      snapshots.add(current);
+      if (snapshots.length > historyLimit) {
+        snapshots.removeRange(0, snapshots.length - historyLimit);
+      }
       try {
         await _preferences.setString(
             key,
             jsonEncode({
               ...current.toJson(),
               if (previous != null) 'previous': previous.toJson(),
+              'history': snapshots.map((s) => s.toJson()).toList(),
             }));
       } catch (_) {
         // A storage failure must not hide a successful network response.
       }
-      return ChartResult(entries, comparison: comparison(current, previous));
+      return ChartResult(entries,
+          comparison: comparison(current, previous),
+          history: points(snapshots));
     } catch (error, stackTrace) {
       final data = read();
       final current = snapshot(data);
       if (current != null) {
         return ChartResult(current.entries,
             cachedAt: current.fetchedAt,
-            comparison: comparison(current, snapshot(data?['previous'])));
+            comparison: comparison(current, snapshot(data?['previous'])),
+            history: points(history(data)));
       }
       Error.throwWithStackTrace(error, stackTrace);
     }

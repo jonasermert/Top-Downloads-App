@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:top_downloads/src/features/charts/data/chart_cache.dart';
 import 'package:top_downloads/src/features/charts/domain/chart_category.dart';
+import 'package:top_downloads/src/features/charts/domain/chart_comparison.dart';
 import 'package:top_downloads/src/features/charts/domain/chart_country.dart';
 import 'package:top_downloads/src/features/charts/domain/chart_entry.dart';
 
@@ -93,5 +94,81 @@ void main() {
             (error) => error.toString().contains('network failure'),
           )));
     }
+  });
+
+  test('compares successful refreshes and preserves comparison offline',
+      () async {
+    final first = await load(fetch: () async => [entry, updated]);
+    expect(first.comparison, isNull);
+    now = DateTime.utc(2026, 2, 1);
+    final second = await load(fetch: () async => [updated, entry]);
+    expect(second.comparison!.previousFetchedAt, DateTime.utc(2026, 1, 1));
+    expect(second.comparison!.fetchedAt, now);
+    expect(second.comparison!.changesFor(second.entries).map((c) => c?.kind),
+        [RankChangeKind.up, RankChangeKind.down]);
+    cache = ChartCache(preferences, clock: () => now);
+    final offline = await load(fetch: fail);
+    expect(offline.comparison!.previousFetchedAt, DateTime.utc(2026, 1, 1));
+    expect(offline.comparison!.changesFor(offline.entries).map((c) => c?.kind),
+        [RankChangeKind.up, RankChangeKind.down]);
+    now = DateTime.utc(2026, 3, 1);
+    final third = await load(fetch: () async => [updated, entry]);
+    expect(third.comparison!.previousFetchedAt, DateTime.utc(2026, 2, 1));
+    expect(third.comparison!.changesFor(third.entries).map((c) => c?.kind),
+        [RankChangeKind.unchanged, RankChangeKind.unchanged]);
+  });
+
+  test('comparison is isolated by country, category and limit', () async {
+    await load(fetch: () async => [entry]);
+    for (final result in [
+      await load(country: ChartCountry.de, fetch: () async => [updated]),
+      await load(category: ChartCategory.songs, fetch: () async => [updated]),
+      await load(limit: 25, fetch: () async => [updated]),
+    ]) {
+      expect(result.comparison, isNull);
+    }
+    final result = await load(fetch: () async => [updated]);
+    expect(result.comparison!.changesFor(result.entries).single!.kind,
+        RankChangeKind.newEntry);
+  });
+
+  test('missing and duplicate IDs never produce misleading changes', () async {
+    const missing = ChartEntry(
+        id: '',
+        name: '',
+        artistName: '',
+        artworkUrl: '',
+        url: '',
+        releaseDate: null,
+        genres: []);
+    await load(fetch: () async => [entry, missing, updated, updated]);
+    final result =
+        await load(fetch: () async => [entry, missing, updated, updated]);
+    final changes = result.comparison!.changesFor(result.entries);
+    expect(changes[0]!.kind, RankChangeKind.unchanged);
+    expect(changes.skip(1), everyElement(isNull));
+    final next = await load(
+        fetch: () async => [
+              const ChartEntry(
+                  id: '3',
+                  name: '',
+                  artistName: '',
+                  artworkUrl: '',
+                  url: '',
+                  releaseDate: null,
+                  genres: [])
+            ]);
+    expect(next.comparison!.changesFor(next.entries).single, isNull);
+  });
+
+  test('corrupt previous comparison leaves usable current cache intact',
+      () async {
+    await load(fetch: () async => [entry]);
+    final raw = preferences.getString('chart_cache_v1_us_freeApps_10')!;
+    await preferences.setString('chart_cache_v1_us_freeApps_10',
+        raw.replaceFirst('"entries":', '"previous":{},"entries":'));
+    final offline = await load(fetch: fail);
+    expect(offline.entries.single.id, '1');
+    expect(offline.comparison, isNull);
   });
 }

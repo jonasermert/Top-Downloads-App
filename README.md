@@ -12,8 +12,10 @@ a complete Flutter reimplementation of the original native Android
 - Locally saved favorites for apps and songs
 - Live data from Apple's Marketing Tools RSS JSON API
 - Offline fallback to the last successfully fetched chart, marked as stale with its local fetch time
+- Rank changes compared with the previous successful fetch of the same chart
 - Pull-to-refresh, loading, empty, and error states
 - Store links that open in the external browser or app
+- Chart details with artwork, full title, artist or developer, genres, release date, and chart rank; unavailable data is marked and the Apple Store link is clearly labeled
 - Responsive one-, two-, and three-column layouts
 - Persistent light/dark mode using the Jonas theme
 - Material 3 cards, ranking badges, and a gradient chart header
@@ -87,6 +89,15 @@ Successful chart responses are stored locally per country, category, and list
 length. If a later request fails, the matching saved chart is shown as stale
 with its last fetch time. Without a usable cached chart, the normal error is
 shown. Artwork may be unavailable offline if it was not cached separately.
+
+Rank changes compare the two latest successful fetches separately for each
+country, category, and limit using Apple IDs. The first fetch has no comparison;
+later fetches show positions gained or lost, unchanged ranks, and entries new to
+that Top N. Entries without an unambiguous ID are not compared. If the previous
+list contains missing or duplicate IDs, new entries cannot be identified safely.
+Offline fallback preserves the last comparison and its two local fetch times;
+it does not create or replace a snapshot. A chart entry leaving the displayed
+Top N is not necessarily absent from other charts.
 
 ## License
 

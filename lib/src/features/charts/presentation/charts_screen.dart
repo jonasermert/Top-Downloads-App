@@ -15,6 +15,7 @@ class ChartsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final category = ref.watch(chartCategoryProvider);
+    final limit = ref.watch(chartLimitProvider);
     final entries = ref.watch(chartResultProvider);
     final isDark = ref.watch(themeControllerProvider) == ThemeMode.dark;
 
@@ -90,6 +91,17 @@ class ChartsScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+              if (entries.value?.comparison case final comparison?)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
+                    child: Text(
+                      'Rank comparison: ${_localTime(comparison.previousFetchedAt)} → '
+                      '${_localTime(comparison.fetchedAt)} (local time)',
+                    ),
+                  ),
+                ),
               entries.when(
                 data: (result) => result.entries.isEmpty
                     ? const SliverFillRemaining(
@@ -105,6 +117,8 @@ class ChartsScreen extends ConsumerWidget {
                         ),
                         sliver: SliverLayoutBuilder(
                           builder: (context, constraints) {
+                            final changes =
+                                result.comparison?.changesFor(result.entries);
                             final columns = constraints.crossAxisExtent >= 900
                                 ? 3
                                 : constraints.crossAxisExtent >= 600
@@ -116,6 +130,8 @@ class ChartsScreen extends ConsumerWidget {
                                 itemBuilder: (context, index) => ChartCard(
                                   entry: result.entries[index],
                                   rank: index + 1,
+                                  change: changes?[index],
+                                  limit: limit,
                                 ),
                                 separatorBuilder: (context, index) =>
                                     const SizedBox(height: AppSpacing.md),
@@ -133,6 +149,8 @@ class ChartsScreen extends ConsumerWidget {
                               itemBuilder: (context, index) => ChartCard(
                                 entry: result.entries[index],
                                 rank: index + 1,
+                                change: changes?[index],
+                                limit: limit,
                               ),
                             );
                           },
@@ -154,3 +172,5 @@ class ChartsScreen extends ConsumerWidget {
     );
   }
 }
+
+String _localTime(DateTime time) => time.toLocal().toString().substring(0, 19);

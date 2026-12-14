@@ -5,10 +5,54 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:top_downloads/src/app.dart';
 import 'package:top_downloads/src/features/charts/application/charts_controller.dart';
+import 'package:top_downloads/src/features/charts/data/chart_cache.dart';
+import 'package:top_downloads/src/features/charts/domain/chart_category.dart';
+import 'package:top_downloads/src/features/charts/domain/chart_country.dart';
 import 'package:top_downloads/src/features/charts/domain/chart_entry.dart';
 import 'package:top_downloads/src/features/settings/application/theme_controller.dart';
 
 void main() {
+  testWidgets('comparison is reachable from details without changing its rank',
+      (tester) async {
+    tester.view.physicalSize = const Size(1200, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    const item = ChartEntry(
+        id: '1',
+        name: 'Selected entry',
+        artistName: 'Artist',
+        artworkUrl: '',
+        url: '',
+        releaseDate: null,
+        genres: []);
+    const other = ChartEntry(
+        id: '2',
+        name: 'Other',
+        artistName: 'Artist',
+        artworkUrl: '',
+        url: '',
+        releaseDate: null,
+        genres: []);
+    await tester.pumpWidget(ProviderScope(overrides: [
+      sharedPreferencesProvider.overrideWithValue(preferences),
+      chartEntriesProvider.overrideWith((ref) async => [item]),
+      countryChartProvider((ChartCountry.de, ChartCategory.freeApps, 10))
+          .overrideWith((ref) async => const ChartResult([other, item])),
+    ], child: const TopDownloadsApp()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Selected entry'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Germany'));
+    await tester.tap(find.text('Germany'));
+    await tester.pumpAndSettle();
+    expect(find.text('Germany: Rank 2'), findsOneWidget);
+    expect(find.text('Current rank: 1'), findsOneWidget);
+    expect(find.text('Local successful fetches · Top 10 · gaps mean unknown'),
+        findsOneWidget);
+  });
   Future<void> showChart(WidgetTester tester, ChartEntry entry) async {
     tester.view.physicalSize = const Size(1200, 1200);
     tester.view.devicePixelRatio = 1;
@@ -47,6 +91,9 @@ void main() {
     expect(tester.widget<Text>(find.text(entry.name)).maxLines, isNull);
     expect(find.text('Example developer'), findsOneWidget);
     expect(find.text('Current rank: 1'), findsOneWidget);
+    expect(find.byKey(const ValueKey('rank-history-graph')), findsOneWidget);
+    expect(find.text('Local successful fetches · Top 10 · gaps mean unknown'),
+        findsOneWidget);
     expect(find.text('Genres: Utilities, Productivity'), findsOneWidget);
     expect(find.text('Release date: 2024-02-03'), findsOneWidget);
     expect(find.text('Open in Apple Store'), findsOneWidget);
@@ -74,6 +121,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Unknown title'), findsOneWidget);
     expect(find.text('Unknown artist'), findsOneWidget);
+    expect(
+        find.text('No rank history available for this entry.'), findsOneWidget);
     expect(find.text('Genres: Not available'), findsOneWidget);
     expect(find.text('Release date: Not available'), findsOneWidget);
     expect(find.byIcon(Icons.image_not_supported_outlined), findsOneWidget);

@@ -100,6 +100,20 @@ Offline fallback preserves the last comparison and its two local fetch times;
 it does not create or replace a snapshot. A chart entry leaving the displayed
 Top N is not necessarily absent from other charts.
 
+The detail screen plots up to 30 successful local fetches for the same country,
+category, and list length. Fetches are equally spaced, not a continuous time
+scale; the endpoints show local fetch times. Only unique non-empty Apple IDs are
+matched. Missing, duplicate, or absent IDs produce gaps rather than inferred
+ranks outside the known Top N. Offline fallback never adds a history point.
+History starts with locally available fetches and is not a historical Apple feed.
+
+From a chart entry's details, select countries to compare the same Apple ID in
+the same category and Top 10 or Top 25. Each country loads independently; a
+failure uses only its matching cached chart, with its local fetch time, or shows
+an error if no cache exists. “Not in loaded Top N” does not imply absence from
+the complete chart. Missing or duplicate IDs can make a comparison unknown.
+The original detail rank and history remain unchanged.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

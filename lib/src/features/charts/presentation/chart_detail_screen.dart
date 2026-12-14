@@ -1,14 +1,29 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:top_downloads/src/core/theme/theme_tokens.dart';
+import 'package:top_downloads/src/features/charts/data/chart_cache.dart';
+import 'package:top_downloads/src/features/charts/domain/chart_category.dart';
 import 'package:top_downloads/src/features/charts/domain/chart_entry.dart';
+import 'package:top_downloads/src/features/charts/presentation/widgets/country_comparison.dart';
+import 'package:top_downloads/src/features/charts/presentation/widgets/rank_history.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ChartDetailScreen extends StatelessWidget {
-  const ChartDetailScreen({required this.entry, required this.rank, super.key});
+  const ChartDetailScreen(
+      {required this.entry,
+      required this.rank,
+      this.limit = 10,
+      this.history = const [],
+      this.category = ChartCategory.freeApps,
+      this.identityUnique = false,
+      super.key});
 
   final ChartEntry entry;
   final int rank;
+  final int limit;
+  final List<ChartHistoryPoint> history;
+  final ChartCategory category;
+  final bool identityUnique;
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +70,9 @@ class ChartDetailScreen extends StatelessWidget {
                     style: theme.textTheme.titleMedium),
                 const SizedBox(height: AppSpacing.lg),
                 Text('Current rank: $rank', style: theme.textTheme.titleMedium),
+                const SizedBox(height: AppSpacing.lg),
+                RankHistory(
+                    history: history, id: entry.id.trim(), limit: limit),
                 const SizedBox(height: AppSpacing.md),
                 Text('Genres: ${genres.isEmpty ? 'Not available' : genres}'),
                 const SizedBox(height: AppSpacing.sm),
@@ -70,6 +88,12 @@ class ChartDetailScreen extends StatelessWidget {
                 ),
                 if (entry.url.trim().isEmpty)
                   const Text('Store link not available'),
+                const SizedBox(height: AppSpacing.lg),
+                CountryComparison(
+                    id: entry.id,
+                    category: category,
+                    limit: limit,
+                    identityUnique: identityUnique),
               ],
             ),
           ),

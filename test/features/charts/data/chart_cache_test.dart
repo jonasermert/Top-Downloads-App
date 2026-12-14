@@ -49,6 +49,49 @@ void main() {
 
   Future<List<ChartEntry>> fail() async => throw Exception('network failure');
 
+  test('history persists, is bounded and offline loads do not append',
+      () async {
+    for (var i = 0; i < 35; i++) {
+      now = DateTime.utc(2026, 1, 1).add(Duration(days: i));
+      await load(
+          fetch: () async => i.isEven ? [entry, updated] : [updated, entry]);
+    }
+    cache = ChartCache(preferences, clock: () => now);
+    final first = await load(fetch: fail);
+    final second = await load(fetch: fail);
+    expect(first.history.length, ChartCache.historyLimit);
+    expect(second.history.length, ChartCache.historyLimit);
+    expect(first.history.first.fetchedAt, DateTime.utc(2026, 1, 6));
+    expect(first.historyFor(entry).first.ranks['1'], 2);
+    expect(first.historyFor(entry).last.ranks['1'], 1);
+  });
+
+  test('history isolates chart keys and marks ambiguous or absent IDs unknown',
+      () async {
+    const missing = ChartEntry(
+        id: '',
+        name: '',
+        artistName: '',
+        artworkUrl: '',
+        url: '',
+        releaseDate: null,
+        genres: []);
+    await load(fetch: () async => [entry, updated]);
+    await load(fetch: () async => [updated, entry, entry, missing]);
+    final result = await load(fetch: () async => [updated, entry]);
+    expect(result.historyFor(entry).map((p) => p.ranks['1']), [1, null, 2]);
+    expect(result.historyFor(missing), isEmpty);
+    final duplicate = await load(fetch: () async => [entry, entry]);
+    expect(duplicate.historyFor(entry), isEmpty);
+    for (final other in [
+      await load(country: ChartCountry.de, fetch: () async => [entry]),
+      await load(category: ChartCategory.songs, fetch: () async => [entry]),
+      await load(limit: 25, fetch: () async => [entry]),
+    ]) {
+      expect(other.history.length, 1);
+    }
+  });
+
   test('falls back to persisted entries and their fetch time', () async {
     final live = await load(fetch: () async => [entry]);
     expect(live.cachedAt, isNull);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:top_downloads/src/core/theme/theme_tokens.dart';
 import 'package:top_downloads/src/features/charts/application/charts_controller.dart';
+import 'package:top_downloads/src/features/charts/domain/chart_entry.dart';
 import 'package:top_downloads/src/features/charts/presentation/widgets/chart_card.dart';
 import 'package:top_downloads/src/features/charts/presentation/widgets/chart_header.dart';
 import 'package:top_downloads/src/features/charts/presentation/widgets/chart_states.dart';
@@ -210,6 +211,11 @@ class ChartsScreen extends ConsumerWidget {
                                         rank: matches[index].$1 + 1,
                                         change: changes?[matches[index].$1],
                                         limit: limit,
+                                        history: result
+                                            .historyFor(matches[index].$2),
+                                        identityUnique: _uniqueId(
+                                            result.entries,
+                                            matches[index].$2.id),
                                       ),
                                       separatorBuilder: (context, index) =>
                                           const SizedBox(height: AppSpacing.md),
@@ -229,6 +235,10 @@ class ChartsScreen extends ConsumerWidget {
                                       rank: matches[index].$1 + 1,
                                       change: changes?[matches[index].$1],
                                       limit: limit,
+                                      history:
+                                          result.historyFor(matches[index].$2),
+                                      identityUnique: _uniqueId(
+                                          result.entries, matches[index].$2.id),
                                     ),
                                   );
                                 },
@@ -253,3 +263,7 @@ class ChartsScreen extends ConsumerWidget {
 }
 
 String _localTime(DateTime time) => time.toLocal().toString().substring(0, 19);
+
+bool _uniqueId(List<ChartEntry> entries, String id) =>
+    id.trim().isNotEmpty &&
+    entries.where((entry) => entry.id.trim() == id.trim()).length == 1;
